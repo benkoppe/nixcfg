@@ -922,11 +922,11 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1796149257,
-        "narHash": "sha256-jOic2+LASzYaVQdLxKa68Mr3WMD394vEHV0jyqhu9hM=",
+        "lastModified": 1796155486,
+        "narHash": "sha256-FmDxU8ZU5Jg6Yt6VPLziRPvGFYcvE+SVf+mDPV+guPM=",
         "owner": "benkoppe",
         "repo": "nvim-flake",
-        "rev": "f5ce80d6d55bc6e97e80efd4c03cbba26c39ddab",
+        "rev": "6de6d24b2dc4fcb9fab79ea55edd4be28152f048",
         "type": "github"
       },
       "original": {
