@@ -169,17 +169,14 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795352180,
-        "narHash": "sha256-dn3Stv2qtbb6D5FzZXmxYRVQkNQphjug60mzs96kTvM=",
+        "lastModified": 1796115989,
+        "narHash": "sha256-W5djLMHzZZrULcwjbXpzFixlRhHGJjwXqPf4x2hJJ7g=",
         "owner": "Mic92",
         "repo": "direnv-instant",
-        "rev": "991706214dfef2a04d915a95f061e58769e5fb05",
+        "rev": "26c3bec3a8ffb3e354f118bb491ea18c093ab4d6",
         "type": "github"
       },
       "original": {
