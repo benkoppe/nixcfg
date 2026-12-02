@@ -6,6 +6,7 @@
       pi
       codex
       claude-code
+      antigravity
     ];
   };
 
