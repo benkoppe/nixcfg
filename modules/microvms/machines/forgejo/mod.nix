@@ -41,7 +41,7 @@ in
         {
           image = "forgejo-data.img";
           mountPoint = dataDir;
-          size = 1024 * 50; # 50 GiB
+          size = 1024 * 100; # 100 GiB
         }
       ];
 
