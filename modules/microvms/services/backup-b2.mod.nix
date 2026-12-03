@@ -73,7 +73,7 @@
               services:
               lib.optionalString (
                 services != [ ]
-              ) "${pkgs.systemd}/bin/systemctl start --wait ${lib.concatStringsSep " " services}";
+              ) "${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " services}";
           in
           lib.mapAttrs (_name: cfg: {
             repository = "s3:s3.us-west-004.backblazeb2.com/resticblaze/${cfg.repository}";
