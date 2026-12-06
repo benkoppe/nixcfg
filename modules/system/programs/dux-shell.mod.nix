@@ -1,7 +1,7 @@
 { self, ... }:
 {
-  flake.modules.nixos.dms-shell = {
-    programs.dms-shell = {
+  flake.modules.nixos.dux-shell = {
+    programs.dux-shell = {
       enable = true;
 
       systemd = {
@@ -15,13 +15,13 @@
     };
 
     hjem.extraModules = with self.modules.hjem; [
-      dms-shell
-      dms-shell-theming
+      dux-shell
+      dux-shell-theming
       app-icons
     ];
   };
 
-  flake.modules.hjem.dms-shell-theming =
+  flake.modules.hjem.dux-shell-theming =
     { lib, ... }:
     {
       rum.desktops.niri.config =
@@ -43,7 +43,7 @@
       };
     };
 
-  # use with dms-shell to provide app icons
+  # use with dux-shell to provide app icons
   flake.modules.hjem.app-icons =
     { pkgs, ... }:
     {
@@ -58,11 +58,11 @@
       '';
     };
 
-  flake.modules.hjem.dms-shell =
+  flake.modules.hjem.dux-shell =
     { lib, ... }:
     {
       # this should be copied to settings.json for the real runtime config
-      xdg.config.files."DankMaterialShell/settings-base.json" = {
+      xdg.config.files."dms/settings-base.json" = {
         generator = lib.generators.toJSON { };
         value = {
           currentThemeName = "dynamic";

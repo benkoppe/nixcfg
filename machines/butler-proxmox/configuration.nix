@@ -10,7 +10,7 @@
     profiles_butler
     boot_limine
 
-    dms-shell
+    dux-shell
     qmk-full
     sunshine
     rex
