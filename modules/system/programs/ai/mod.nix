@@ -67,13 +67,21 @@
             { inherit (s) command args; } // lib.optionalAttrs (s.env != { }) { inherit (s) env; }
         )
       ) config.agents.mcp.servers;
+
+      codex =
+        let
+          codex = inputs.llm-agents.packages.${system}.codex;
+        in
+        pkgs.runCommand "codex" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
+          makeWrapper ${codex}/bin/codex $out/bin/codex \
+            --set CODEX_HOME ${lib.escapeShellArg "${config.xdg.config.directory}/codex"}
+          ln -s ${codex}/bin/codex-code-mode-host $out/bin/
+        '';
     in
     {
       imports = with self.modules.hjem; [ ai-setup ];
 
-      packages = [
-        inputs.llm-agents.packages.${system}.codex
-      ];
+      packages = [ codex ];
 
       xdg.config.files."codex/config.toml" = {
         type = "copy";
