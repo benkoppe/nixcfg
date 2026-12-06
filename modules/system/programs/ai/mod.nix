@@ -14,12 +14,13 @@
     key = "nixcfg#hjem.ai-setup";
     imports = with self.modules.hjem; [
       mcp
-      skills
+      agents
 
       plannotator
     ];
 
     agents.skills.sources = [ "${inputs.pstack}/pstack/skills" ];
+    agents.subagents.sources = [ "${inputs.pstack}/pstack/agents" ];
 
     agents.skills.entries = {
       iterative-plan-critic = ./skills/iterative-plan-critic;
@@ -77,23 +78,60 @@
             --set CODEX_HOME ${lib.escapeShellArg "${config.xdg.config.directory}/codex"}
           ln -s ${codex}/bin/codex-code-mode-host $out/bin/
         '';
+
+      # Codex custom agents are TOML, with the Markdown body as `developer_instructions`.
+      mdToCodexAgent =
+        pkgs.writers.writePython3 "md-to-codex-agent"
+          {
+            libraries = with pkgs.python3Packages; [
+              pyyaml
+              tomli-w
+            ];
+          }
+          ''
+            import sys
+
+            import tomli_w
+            import yaml
+
+            src, dst = sys.argv[1:]
+            head, front, body = open(src).read().split("---\n", 2)
+            if head:
+                sys.exit(f"{src}: expected YAML frontmatter")
+            meta = yaml.safe_load(front)
+            agent = {
+                "name": meta["name"],
+                "description": meta["description"],
+                "developer_instructions": body.strip() + "\n",
+            }
+            with open(dst, "wb") as out:
+                tomli_w.dump(agent, out, multiline_strings=True)
+          '';
     in
     {
       imports = with self.modules.hjem; [ ai-setup ];
 
       packages = [ codex ];
 
-      xdg.config.files."codex/config.toml" = {
-        type = "copy";
-        generator = pkgs.writers.writeTOML "codex-config.toml";
-        value = {
-          approval_policy = "on-request";
-          check_for_update_on_startup = false;
-          commit_attribution = "";
+      xdg.config.files = {
+        "codex/config.toml" = {
+          type = "copy";
+          generator = pkgs.writers.writeTOML "codex-config.toml";
+          value = {
+            approval_policy = "on-request";
+            check_for_update_on_startup = false;
+            commit_attribution = "";
 
-          mcp_servers = mcpServers;
+            mcp_servers = mcpServers;
+          };
         };
-      };
+      }
+      // lib.mapAttrs' (
+        name: path:
+        lib.nameValuePair "codex/agents/${name}.toml" {
+          source = pkgs.runCommand "codex-agent-${name}.toml" { } "${mdToCodexAgent} ${path} $out";
+        }
+      ) config.agents.subagents.final;
     };
 
   flake.modules.hjem.claude-code =
@@ -140,6 +178,7 @@
       ];
 
       agents.skills.targets = [ ".claude/skills" ];
+      agents.subagents.targets = [ ".claude/agents" ];
 
       files.".claude/skills/nix-mcps".source = mcpPlugin;
 

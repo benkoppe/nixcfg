@@ -52,6 +52,8 @@
           opencode2
         ];
 
+      agents.subagents.targets = [ ".config/opencode/agents" ];
+
       xdg.config.files."opencode/opencode.json" = {
         generator = lib.generators.toJSON { };
         value = {
@@ -67,6 +69,9 @@
           ];
 
           mcp.servers = mcpServers;
+
+          # Agent files without `mode` load as primary agents.
+          agents = lib.mapAttrs (_: _: { mode = "subagent"; }) config.agents.subagents.final;
         };
       };
     };
