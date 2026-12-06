@@ -13,6 +13,18 @@
 
       dir = "${config.xdg.config.directory}/antigravity";
 
+      # agy's global customization root (`~/.gemini/config` upstream), moved by --gemini_dir.
+      configRoot = "antigravity/config";
+      configRootFromHome = "${lib.removePrefix "${config.directory}/" config.xdg.config.directory}/${configRoot}";
+
+      mcpServers = lib.mapAttrs (
+        _: s:
+        if s.url != null then
+          { inherit (s) url; } // lib.optionalAttrs (s.headers != { }) { inherit (s) headers; }
+        else
+          { inherit (s) command args; } // lib.optionalAttrs (s.env != { }) { inherit (s) env; }
+      ) (lib.filterAttrs (_: s: s.enabled) config.agents.mcp.servers);
+
       agy = pkgs.runCommand "agy" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
         makeWrapper ${inputs.llm-agents.packages.${system}.antigravity-cli}/bin/agy $out/bin/agy \
           --prefix PATH : ${lib.makeBinPath [ pkgs.ripgrep ]} \
@@ -31,6 +43,14 @@
       imports = with self.modules.hjem; [ ai-setup ];
 
       packages = [ agy ];
+
+      agents.skills.targets = [ "${configRootFromHome}/skills" ];
+      agents.subagents.targets = [ "${configRootFromHome}/agents" ];
+
+      xdg.config.files."${configRoot}/mcp_config.json" = {
+        generator = lib.generators.toJSON { };
+        value = { inherit mcpServers; };
+      };
 
       xdg.config.files."antigravity/antigravity-cli/settings.json" = {
         type = "copy"; # agy rewrites this when preferences change.
@@ -54,7 +74,7 @@
         };
       };
 
-      xdg.config.files."antigravity/config/rules/nixcfg.md".text = ''
+      xdg.config.files."${configRoot}/rules/nixcfg.md".text = ''
         ---
         trigger: always_on
         ---
