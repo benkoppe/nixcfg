@@ -67,6 +67,9 @@ in
 
   flake.modules.hjem.karabiner = {
     xdg.config.files."karabiner/karabiner.json" = {
+      type = "copy";
+      permissions = "0600";
+      clobber = true;
       generator = lib.generators.toJSON { };
       value = {
         profiles = [
