@@ -914,11 +914,11 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1796155486,
-        "narHash": "sha256-FmDxU8ZU5Jg6Yt6VPLziRPvGFYcvE+SVf+mDPV+guPM=",
+        "lastModified": 1796586263,
+        "narHash": "sha256-9VPahKGOAWTj7QTV2UDFKJWZliiob0aTEsZ6DrOmay8=",
         "owner": "benkoppe",
         "repo": "nvim-flake",
-        "rev": "6de6d24b2dc4fcb9fab79ea55edd4be28152f048",
+        "rev": "c807e5ae4b979c0099f54da89354b275846a2d25",
         "type": "github"
       },
       "original": {
