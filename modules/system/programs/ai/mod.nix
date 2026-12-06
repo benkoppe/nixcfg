@@ -23,7 +23,7 @@
     agents.subagents.sources = [ "${inputs.pstack}/pstack/agents" ];
 
     agents.skills.entries = {
-      iterative-plan-critic = ./skills/iterative-plan-critic;
+      iterative-plan-critic = ./shared/skills/iterative-plan-critic;
     };
   };
 
