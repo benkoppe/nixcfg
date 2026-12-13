@@ -9,6 +9,15 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
 
+    determinate-nix = {
+      url = "github:RGBCube/nix-src/main--nix-progress";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.git-hooks-nix.follows = "";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs-23-11.follows = "";
+      inputs.nixpkgs-regression.follows = "";
+    };
+
     nix-darwin = {
       url = "github:nix-darwin/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";

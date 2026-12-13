@@ -31,11 +31,26 @@ in
       ];
 
       nix = {
-        package = pkgs.nixVersions.latest;
-        settings.experimental-features = [
-          "nix-command"
-          "flakes"
-        ];
+        package = self.packages.${system}.determinate-nix;
+
+        settings = {
+          experimental-features = [
+            "nix-command"
+            "flakes"
+            "pipe-operators"
+          ];
+
+          eval-cores = 0;
+          lazy-trees = true;
+          http3 = true;
+          log-format = "tui-tree";
+
+          http-connections = 50;
+          max-substitution-jobs = 32;
+          download-buffer-size = 67108864;
+          builders-use-substitutes = true;
+        };
+
         channel.enable = false;
         inherit registry;
         nixPath = lib.mapAttrsToList (name: flake: "${name}=${flake.outPath}") registryMap;

@@ -16,6 +16,23 @@
         "type": "github"
       }
     },
+    "bdwgc": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794480318,
+        "narHash": "sha256-lFrtIzHVQhP9tKp3MN3PlmKuWyZVdMVbV+StbJ5WHOc=",
+        "owner": "DeterminateSystems",
+        "repo": "bdwgc",
+        "rev": "021d8526504250669958da921b6744da60bdf6b1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "DeterminateSystems",
+        "ref": "nix-patches-master",
+        "repo": "bdwgc",
+        "type": "github"
+      }
+    },
     "brew-src": {
       "flake": false,
       "locked": {
@@ -155,6 +172,34 @@
       "original": {
         "type": "tarball",
         "url": "https://git.clan.lol/clan/data-mesher/archive/main.tar.gz"
+      }
+    },
+    "determinate-nix": {
+      "inputs": {
+        "bdwgc": "bdwgc",
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "git-hooks-nix": [],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixpkgs-23-11": [],
+        "nixpkgs-regression": []
+      },
+      "locked": {
+        "lastModified": 1796845759,
+        "narHash": "sha256-ZxJqsfoRGrHpueisHh+d5BuYx8D+RR9hAJ87Lz5Awh0=",
+        "owner": "RGBCube",
+        "repo": "nix-src",
+        "rev": "1c23baaf7f64f9f24195d9467ce943aab317ae32",
+        "type": "github"
+      },
+      "original": {
+        "owner": "RGBCube",
+        "ref": "main--nix-progress",
+        "repo": "nix-src",
+        "type": "github"
       }
     },
     "direnv-instant": {
@@ -1001,6 +1046,7 @@
       "inputs": {
         "clan-core": "clan-core",
         "copyparty": "copyparty",
+        "determinate-nix": "determinate-nix",
         "direnv-instant": "direnv-instant",
         "dmmulroy-dotfiles": "dmmulroy-dotfiles",
         "fastapi-dls-nixos": "fastapi-dls-nixos",
