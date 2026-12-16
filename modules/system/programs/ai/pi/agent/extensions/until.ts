@@ -1,20 +1,4 @@
-/**
- * /until — retry-until-success loop for TDD and iterative workflows.
- *
- * Keeps re-prompting the agent after each agent_end until it calls the
- * signal_loop_success tool. State persists across /resume via custom
- * session entries, and compaction is hooked so the breakout condition
- * survives context squashing.
- *
- * Usage:
- *   /until               → interactive picker
- *   /until tests         → re-run tests until green
- *   /until self          → agent decides when done
- *   /until <condition>   → until user-defined condition
- *   /until stop          → stop the active loop
- *
- * Ported from aldoborrero/agent-kit (extensions/until).
- */
+// Ported from aldoborrero/agent-kit (extensions/until).
 import {
   type Api,
   complete,
@@ -66,8 +50,6 @@ const PRESETS: SelectItem[] = [
 
 const STATE_ENTRY = "until-state";
 
-// Cheap models tried in order for the widget summary; first one with working
-// auth wins. Local Qwen on morpheus is free, Haiku is the paid fallback.
 const SUMMARY_MODELS: Array<[provider: string, id: string]> = [
   ["morpheus", "qwen-35-35b-coding"],
   ["anthropic", "claude-haiku-4-5"],
@@ -183,17 +165,15 @@ function updateWidget(ctx: ExtensionContext, state: LoopState): void {
 }
 
 function loadState(ctx: ExtensionContext): LoopState {
-  const entries = ctx.sessionManager.getEntries();
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const e = entries[i] as {
-      type: string;
-      customType?: string;
-      data?: LoopState;
-    };
-    if (e.type === "custom" && e.customType === STATE_ENTRY && e.data) {
-      return e.data;
-    }
-  }
+  const entry = ctx.sessionManager
+    .getEntries()
+    .findLast(
+      (entry) =>
+        entry.type === "custom" &&
+        entry.customType === STATE_ENTRY &&
+        entry.data,
+    );
+  if (entry?.type === "custom") return entry.data as LoopState;
   return { active: false };
 }
 
@@ -218,8 +198,6 @@ export default function (pi: ExtensionAPI): void {
     );
   }
 
-  // Fetch a short widget label out-of-band; ignore the result if the loop
-  // it was requested for has been replaced or stopped meanwhile.
   function refreshSummary(
     ctx: ExtensionContext,
     mode: LoopMode,
@@ -310,10 +288,8 @@ export default function (pi: ExtensionAPI): void {
       case "off":
         return "stop";
       case "custom":
-        // Back-compat: explicit `custom` keyword still accepted.
         return rest.length ? makeState("custom", rest.join(" ")) : null;
       default:
-        // Any other free text is the breakout condition itself.
         return makeState("custom", trimmed);
     }
   }
@@ -423,8 +399,6 @@ export default function (pi: ExtensionAPI): void {
     setTimeout(() => fire(ctx), 0);
   });
 
-  // Preserve loop state across compaction so the agent doesn't forget
-  // what condition it's working towards.
   pi.on("session_before_compact", async (ev, ctx) => {
     if (!state.active || !state.mode || !ctx.model) return;
     const auth = await ctx.modelRegistry.getApiKeyAndHeaders(ctx.model);

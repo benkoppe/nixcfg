@@ -1,12 +1,7 @@
-/**
- * /commit command — commits staged changes (or all if nothing staged).
- *
- * Injects live `git status` and `git log` output so the agent has full
- * context without wasting a tool-call turn.
- *
- * Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/commit-context.ts
- */
+// Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/commit-context.ts
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+import { git } from "../lib/git.ts";
 
 const COMMIT_PROMPT = `
 Commit the changes using this style:
@@ -27,10 +22,10 @@ logical commits rather than one large commit.
 export default function (pi: ExtensionAPI) {
   pi.registerCommand("commit", {
     description: "Commit staged changes (or all if nothing staged)",
-    handler: async (_args, _ctx) => {
+    handler: async () => {
       const [status, log] = await Promise.all([
-        pi.exec("git", ["status"], { timeout: 5000 }),
-        pi.exec("git", ["log", "--oneline", "-5"], { timeout: 5000 }),
+        git(pi.exec, ["status"]),
+        git(pi.exec, ["log", "--oneline", "-5"]),
       ]);
 
       const gitContext = [
@@ -38,12 +33,12 @@ export default function (pi: ExtensionAPI) {
         "",
         "### git status",
         "```",
-        status.stdout.trim(),
+        status,
         "```",
         "",
         "### git log --oneline -5",
         "```",
-        log.stdout.trim(),
+        log,
         "```",
       ].join("\n");
 

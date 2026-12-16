@@ -1,21 +1,6 @@
-/**
- * Handoff — transfer context to a new focused session.
- *
- * Instead of /compact (which blindly summarizes everything), /handoff
- * asks the current model to extract only what matters for your *next*
- * goal and generates a self-contained prompt. You review it in $EDITOR,
- * then it spawns a new session (parent-linked) with the prompt pre-filled.
- *
- * Usage:
- *   /handoff now implement this for teams as well
- *   /handoff execute phase one of the plan
- *   /handoff check other places that need this fix
- *
- * Based on mariozechner's examples/extensions/handoff.ts,
- * via aldoborrero/agent-kit.
- *
- * Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/handoff.ts
- */
+// Based on mariozechner's examples/extensions/handoff.ts,
+// via aldoborrero/agent-kit.
+// Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/handoff.ts
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import { complete, type Message } from "@earendil-works/pi-ai";
 import type {
@@ -68,22 +53,14 @@ function entryToMessage(entry: SessionEntry): AgentMessage | undefined {
 // If the branch was compacted, include the compaction summary plus the
 // kept tail so the handoff model sees the same context the agent would.
 function getHandoffMessages(branch: SessionEntry[]): AgentMessage[] {
-  let compactionIndex = -1;
-  for (let i = branch.length - 1; i >= 0; i--) {
-    if (branch[i]?.type === "compaction") {
-      compactionIndex = i;
-      break;
-    }
-  }
-  if (compactionIndex < 0) {
+  const compaction = branch.findLast((entry) => entry.type === "compaction");
+  if (!compaction)
     return branch.map(entryToMessage).filter((m) => m !== undefined);
-  }
 
-  const compaction = branch[compactionIndex]!;
-  const firstKeptIndex =
-    compaction?.type === "compaction"
-      ? branch.findIndex((e) => e.id === compaction.firstKeptEntryId)
-      : -1;
+  const compactionIndex = branch.indexOf(compaction);
+  const firstKeptIndex = branch.findIndex(
+    (e) => e.id === compaction.firstKeptEntryId,
+  );
   const compactedBranch = [
     compaction,
     ...(firstKeptIndex >= 0
@@ -102,7 +79,8 @@ export default function (pi: ExtensionAPI) {
         ctx.ui.notify("handoff requires interactive mode", "error");
         return;
       }
-      if (!ctx.model) {
+      const model = ctx.model;
+      if (!model) {
         ctx.ui.notify("No model selected", "error");
         return;
       }
@@ -124,7 +102,6 @@ export default function (pi: ExtensionAPI) {
       const conversationText = serializeConversation(llmMessages);
       const currentSessionFile = ctx.sessionManager.getSessionFile();
 
-      // One-shot LLM call with a cancellable loader.
       const result = await ctx.ui.custom<string | null>(
         (tui, theme, _kb, done) => {
           const loader = new BorderedLoader(
@@ -135,12 +112,10 @@ export default function (pi: ExtensionAPI) {
           loader.onAbort = () => done(null);
 
           const generate = async () => {
-            const auth = await ctx.modelRegistry.getApiKeyAndHeaders(
-              ctx.model!,
-            );
+            const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
             if (!auth.ok || !auth.apiKey) {
               throw new Error(
-                auth.ok ? `No API key for ${ctx.model!.provider}` : auth.error,
+                auth.ok ? `No API key for ${model.provider}` : auth.error,
               );
             }
             const userMessage: Message = {
@@ -155,7 +130,7 @@ export default function (pi: ExtensionAPI) {
             };
 
             const response = await complete(
-              ctx.model!,
+              model,
               { systemPrompt: SYSTEM_PROMPT, messages: [userMessage] },
               {
                 apiKey: auth.apiKey,
@@ -177,7 +152,6 @@ export default function (pi: ExtensionAPI) {
           generate()
             .then(done)
             .catch((err) => {
-              // eslint-disable-next-line no-console
               console.error("handoff: generation failed:", err);
               done(null);
             });
@@ -197,8 +171,6 @@ export default function (pi: ExtensionAPI) {
         return;
       }
 
-      // After a successful session replacement the original ctx is stale;
-      // use the replacement ctx for post-switch UI work.
       const newSession = await ctx.newSession({
         parentSession: currentSessionFile,
         withSession: async (replacementCtx) => {

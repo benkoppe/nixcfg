@@ -1,19 +1,4 @@
-/**
- * Git Interceptor
- *
- * Two guards for agent-driven git commands:
- *
- * 1. Editor hang prevention — Sets GIT_EDITOR, GIT_SEQUENCE_EDITOR to `true`
- *    (no-op) and GIT_MERGE_AUTOEDIT to `no` so git never spawns an interactive
- *    editor (nvim, vim, etc.) that would hang the bash process.
- *
- * 2. Hook bypass prevention — Blocks any command containing `--no-verify` so
- *    the agent cannot circumvent git hooks (pre-commit, commit-msg, etc.).
- *    The agent should fix hook failures or ask the human for help instead.
- *
- * Source: https://github.com/dmmulroy/.dotfiles/blob/main/home/.pi/agent/extensions/git-interceptor.ts
- */
-
+// Source: https://github.com/dmmulroy/.dotfiles/blob/main/home/.pi/agent/extensions/git-interceptor.ts
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 

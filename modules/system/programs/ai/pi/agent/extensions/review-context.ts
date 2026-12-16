@@ -1,13 +1,6 @@
-/**
- * /review command — self-review the current branch's diff before merge.
- *
- * Injects base branch and diff stat so the agent has full context without
- * wasting a tool-call turn.
- *
- * Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/review-context.ts
- */
+// Source: github.com/Mic92/dotfiles/blob/main/home/.pi/agent/extensions/review-context.ts
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { git, localBase } from "./_git.ts";
+import { git, localBase } from "../lib/git.ts";
 
 const REVIEW_PROMPT = `
 Self-review.
@@ -21,7 +14,7 @@ Self-review.
 export default function (pi: ExtensionAPI) {
   pi.registerCommand("review", {
     description: "Self-review diff: hunt bugs, trim comments, lint/test, amend",
-    handler: async (args, _ctx) => {
+    handler: async (args) => {
       const base = args.trim() || (await localBase(pi.exec));
       const diffStat =
         (await git(pi.exec, ["diff", "--stat", `${base}..HEAD`], 10000)) ||

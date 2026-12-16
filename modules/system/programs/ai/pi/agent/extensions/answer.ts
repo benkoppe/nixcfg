@@ -1,35 +1,14 @@
-/*
- * Source: https://github.com/dmmulroy/.dotfiles/blob/main/home/.pi/agent/extensions/answer.ts
- */
-import {
-  complete,
-  type Api,
-  type Model,
-  type UserMessage,
-} from "@earendil-works/pi-ai";
+// Source: https://github.com/dmmulroy/.dotfiles/blob/main/home/.pi/agent/extensions/answer.ts
+import { complete, type UserMessage } from "@earendil-works/pi-ai";
 import {
   BorderedLoader,
-  Theme,
   type ExtensionAPI,
   type ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import {
-  type Component,
-  type Focusable,
-  Editor,
-  type EditorTheme,
-  Key,
-  matchesKey,
-  type TUI,
-  truncateToWidth,
-  visibleWidth,
-  wrapTextWithAnsi,
-} from "@earendil-works/pi-tui";
-
-interface ExtractedQuestion {
-  question: string;
-  context?: string;
-}
+  AnswerComponent,
+  type ExtractedQuestion,
+} from "../lib/answer-editor.ts";
 
 interface ExtractionResult {
   questions: ExtractedQuestion[];
@@ -169,7 +148,7 @@ function fallbackExtractQuestions(text: string): ExtractionResult {
   const normalized = text.replace(/\r\n?/g, "\n").trim();
   const questionMatches = normalized.match(/[^\n.!?]*\?+(?:["')\]]+)?/g) ?? [];
   const questions = questionMatches
-    .map((question: any) => question.replace(/^[\s>*-]+/, "").trim())
+    .map((question) => question.replace(/^[\s>*-]+/, "").trim())
     .filter((question) => question.length > 0)
     .map((question) => ({ question }));
 
@@ -188,7 +167,7 @@ function findLastCompletedAssistantMessage(ctx: ExtensionContext): {
     if (entry.type !== "message") continue;
 
     const message = entry.message;
-    if (!("role" in message) || message.role !== "assistant") continue;
+    if (message.role !== "assistant") continue;
 
     const text = getTextParts(message.content).join("\n").trim();
     if (message.stopReason !== "stop") {
@@ -203,315 +182,69 @@ function findLastCompletedAssistantMessage(ctx: ExtensionContext): {
   return { skippedIncomplete };
 }
 
-async function selectExtractionModel(
-  modelRegistry: {
-    find: (provider: string, modelId: string) => Model<Api> | undefined;
-    getApiKeyAndHeaders: (
-      model: Model<Api>,
-    ) => Promise<
-      | { ok: true; apiKey?: string; headers?: Record<string, string> }
-      | { ok: false; error: string }
-    >;
-  },
-  preferences: readonly ExtractionModelPreference[],
-): Promise<Model<Api> | undefined> {
-  for (const candidate of preferences) {
-    const model = modelRegistry.find(candidate.provider, candidate.modelId);
+async function extractQuestions(
+  ctx: ExtensionContext,
+  text: string,
+): Promise<ExtractionOutcome> {
+  for (const { provider, modelId } of EXTRACTION_MODEL_PREFERENCES) {
+    const model = ctx.modelRegistry.find(provider, modelId);
     if (!model) continue;
 
-    const auth = await modelRegistry.getApiKeyAndHeaders(model);
-    if (auth.ok) {
-      return model;
-    }
-  }
+    const auth = await ctx.modelRegistry.getApiKeyAndHeaders(model);
+    if (!auth.ok) continue;
 
-  return undefined;
-}
-
-function buildAnswerMessage(
-  questions: ExtractedQuestion[],
-  answers: string[],
-): string {
-  const lines = ["Here are my answers to your questions:", ""];
-
-  for (let i = 0; i < questions.length; i++) {
-    const question = questions[i]!;
-    const answer = answers[i]?.trim() || "(no answer)";
-
-    lines.push(`Q: ${question.question}`);
-    if (question.context) {
-      lines.push(`Context: ${question.context}`);
-    }
-    lines.push(`A: ${answer}`);
-
-    if (i < questions.length - 1) {
-      lines.push("");
-    }
-  }
-
-  return lines.join("\n");
-}
-
-class AnswerComponent implements Component, Focusable {
-  private _focused = false;
-
-  get focused(): boolean {
-    return this._focused;
-  }
-
-  set focused(value: boolean) {
-    this._focused = value;
-    this.editor.focused = value;
-  }
-
-  private readonly answers: string[];
-  private readonly editor: Editor;
-  private currentIndex = 0;
-  private showingConfirmation = false;
-  private cachedWidth?: number;
-  private cachedLines?: string[];
-
-  constructor(
-    private readonly questions: ExtractedQuestion[],
-    private readonly tui: TUI,
-    private readonly theme: Theme,
-    private readonly done: (result: string | null) => void,
-  ) {
-    this.answers = questions.map(() => "");
-
-    const editorTheme: EditorTheme = {
-      borderColor: (text: string) => this.theme.fg("borderAccent", text),
-      selectList: {
-        selectedPrefix: (text: string) => this.theme.fg("accent", text),
-        selectedText: (text: string) => this.theme.fg("accent", text),
-        description: (text: string) => this.theme.fg("muted", text),
-        scrollInfo: (text: string) => this.theme.fg("dim", text),
-        noMatch: (text: string) => this.theme.fg("warning", text),
-      },
+    const message: UserMessage = {
+      role: "user",
+      content: [{ type: "text", text }],
+      timestamp: Date.now(),
     };
-
-    this.editor = new Editor(this.tui, editorTheme);
-    this.editor.disableSubmit = true;
-    this.editor.onChange = () => {
-      this.invalidate();
-      this.tui.requestRender();
-    };
-  }
-
-  private border(text: string): string {
-    return this.theme.fg("border", text);
-  }
-
-  private saveCurrentAnswer(): void {
-    this.answers[this.currentIndex] = this.editor.getText();
-  }
-
-  private answeredCount(): number {
-    this.saveCurrentAnswer();
-    return this.answers.filter((answer) => answer.trim().length > 0).length;
-  }
-
-  private navigateTo(index: number): void {
-    if (index < 0 || index >= this.questions.length) return;
-    this.saveCurrentAnswer();
-    this.currentIndex = index;
-    this.editor.setText(this.answers[index] || "");
-    this.showingConfirmation = false;
-    this.invalidate();
-  }
-
-  private submit(): void {
-    this.saveCurrentAnswer();
-    this.done(buildAnswerMessage(this.questions, this.answers));
-  }
-
-  private cancel(): void {
-    this.done(null);
-  }
-
-  handleInput(data: string): void {
-    if (this.showingConfirmation) {
-      if (matchesKey(data, Key.enter) || data.toLowerCase() === "y") {
-        this.submit();
-        return;
-      }
-      if (
-        matchesKey(data, Key.escape) ||
-        matchesKey(data, Key.ctrl("c")) ||
-        data.toLowerCase() === "n"
-      ) {
-        this.showingConfirmation = false;
-        this.invalidate();
-        this.tui.requestRender();
-        return;
-      }
-      return;
-    }
-
-    if (matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl("c"))) {
-      this.cancel();
-      return;
-    }
-
-    if (matchesKey(data, Key.tab)) {
-      if (this.currentIndex < this.questions.length - 1) {
-        this.navigateTo(this.currentIndex + 1);
-        this.tui.requestRender();
-      } else {
-        this.saveCurrentAnswer();
-        this.showingConfirmation = true;
-        this.invalidate();
-        this.tui.requestRender();
-      }
-      return;
-    }
-
-    if (matchesKey(data, Key.shift("tab"))) {
-      if (this.currentIndex > 0) {
-        this.navigateTo(this.currentIndex - 1);
-        this.tui.requestRender();
-      }
-      return;
-    }
-
-    if (matchesKey(data, Key.up) && this.editor.getText() === "") {
-      if (this.currentIndex > 0) {
-        this.navigateTo(this.currentIndex - 1);
-        this.tui.requestRender();
-        return;
-      }
-    }
-
-    if (matchesKey(data, Key.down) && this.editor.getText() === "") {
-      if (this.currentIndex < this.questions.length - 1) {
-        this.navigateTo(this.currentIndex + 1);
-        this.tui.requestRender();
-        return;
-      }
-    }
-
-    if (matchesKey(data, Key.enter) && !matchesKey(data, Key.shift("enter"))) {
-      this.saveCurrentAnswer();
-      if (this.currentIndex < this.questions.length - 1) {
-        this.navigateTo(this.currentIndex + 1);
-      } else {
-        this.showingConfirmation = true;
-        this.invalidate();
-      }
-      this.tui.requestRender();
-      return;
-    }
-
-    this.editor.handleInput(data);
-    this.invalidate();
-    this.tui.requestRender();
-  }
-
-  render(width: number): string[] {
-    if (this.cachedLines && this.cachedWidth === width) {
-      return this.cachedLines;
-    }
-
-    const lines: string[] = [];
-    const boxWidth = Math.min(Math.max(width, 1), 120);
-    const innerWidth = Math.max(1, boxWidth - 2);
-    const contentWidth = Math.max(1, innerWidth - 2);
-    const question = this.questions[this.currentIndex]!;
-    const answered = this.answeredCount();
-    const unanswered = this.questions.length - answered;
-
-    const pushBoxLine = (content = "") => {
-      const line = truncateToWidth(content, innerWidth, "…");
-      const padding = Math.max(0, innerWidth - visibleWidth(line));
-      lines.push(
-        this.border("│") + line + " ".repeat(padding) + this.border("│"),
+    return ctx.ui.custom<ExtractionOutcome>((tui, theme, _kb, done) => {
+      const loader = new BorderedLoader(
+        tui,
+        theme,
+        `Extracting questions using ${model.provider}/${model.id}...`,
       );
-    };
+      loader.onAbort = () => done({ type: "cancelled" });
+      complete(
+        model,
+        { systemPrompt: SYSTEM_PROMPT, messages: [message] },
+        {
+          apiKey: auth.apiKey,
+          headers: auth.headers,
+          signal: loader.signal,
+          ...(model.provider === "openai-codex"
+            ? { reasoningEffort: "none" }
+            : {}),
+        },
+      )
+        .then((response) => {
+          if (response.stopReason === "aborted")
+            return done({ type: "cancelled" });
+          const output = getTextParts(response.content).join("\n").trim();
+          const parsed = parseExtractionResult(output);
+          if (parsed.type === "success") return done(parsed);
 
-    lines.push(this.border(`╭${"─".repeat(innerWidth)}╮`));
-    pushBoxLine(
-      ` ${this.theme.fg("accent", this.theme.bold("Questions"))}${this.theme.fg("dim", ` (${this.currentIndex + 1}/${this.questions.length})`)}`,
-    );
-    pushBoxLine(
-      ` ${this.theme.fg("muted", `Answered ${answered}/${this.questions.length}`)}`,
-    );
-    pushBoxLine(
-      ` ${this.questions
-        .map((_, index) => {
-          const label = String(index + 1);
-          if (index === this.currentIndex) {
-            return this.theme.bg(
-              "selectedBg",
-              this.theme.fg("text", ` ${label} `),
-            );
-          }
-          if (this.answers[index]?.trim()) {
-            return this.theme.fg("success", label);
-          }
-          return this.theme.fg("dim", label);
+          const result = fallbackExtractQuestions(text);
+          done(
+            !output || result.questions.length
+              ? { type: "success", result }
+              : parsed,
+          );
         })
-        .join(" ")}`,
-    );
-    lines.push(this.border(`├${"─".repeat(innerWidth)}┤`));
-
-    for (const line of wrapTextWithAnsi(
-      `${this.theme.bold("Q: ")}${question.question}`,
-      contentWidth,
-    )) {
-      pushBoxLine(` ${line}`);
-    }
-
-    if (question.context) {
-      pushBoxLine();
-      for (const line of wrapTextWithAnsi(
-        this.theme.fg("muted", `Context: ${question.context}`),
-        contentWidth,
-      )) {
-        pushBoxLine(` ${line}`);
-      }
-    }
-
-    pushBoxLine();
-
-    const answerPrefix = this.theme.bold("A: ");
-    const answerPrefixWidth = visibleWidth(answerPrefix);
-    const editorWidth = Math.max(1, contentWidth - answerPrefixWidth);
-    const editorLines = this.editor.render(editorWidth);
-    for (let i = 1; i < editorLines.length - 1; i++) {
-      const prefix = i === 1 ? answerPrefix : " ".repeat(answerPrefixWidth);
-      pushBoxLine(` ${prefix}${editorLines[i]}`);
-    }
-
-    pushBoxLine();
-    lines.push(this.border(`├${"─".repeat(innerWidth)}┤`));
-
-    if (this.showingConfirmation) {
-      const message =
-        unanswered > 0
-          ? ` Submit answers? ${unanswered} unanswered ${unanswered === 1 ? "item" : "items"} will be sent as '(no answer)'. Enter/y confirm • Esc/n back`
-          : " Submit answers? Enter/y confirm • Esc/n back";
-      pushBoxLine(
-        this.theme.fg("warning", truncateToWidth(message, innerWidth - 1, "…")),
-      );
-    } else {
-      const controls =
-        " Tab/Enter next • Shift+Tab previous • Shift+Enter newline • Esc cancel";
-      pushBoxLine(
-        this.theme.fg("dim", truncateToWidth(controls, innerWidth - 1, "…")),
-      );
-    }
-
-    lines.push(this.border(`╰${"─".repeat(innerWidth)}╯`));
-
-    this.cachedWidth = width;
-    this.cachedLines = lines;
-    return lines;
+        .catch((error) =>
+          done({
+            type: "error",
+            message: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      return loader;
+    });
   }
 
-  invalidate(): void {
-    this.cachedWidth = undefined;
-    this.cachedLines = undefined;
-  }
+  return {
+    type: "error",
+    message: `No extraction model available. Checked: ${formatExtractionModelPreferences(EXTRACTION_MODEL_PREFERENCES)}`,
+  };
 }
 
 export default function (pi: ExtensionAPI) {
@@ -542,98 +275,7 @@ export default function (pi: ExtensionAPI) {
       ctx.ui.notify("Using the last completed assistant message", "warning");
     }
 
-    const extractionModelPreferences = EXTRACTION_MODEL_PREFERENCES;
-    const extractionModel = await selectExtractionModel(
-      ctx.modelRegistry,
-      extractionModelPreferences,
-    );
-    if (!extractionModel) {
-      ctx.ui.notify(
-        `No configured extraction model is available with a configured API key. Checked: ${formatExtractionModelPreferences(extractionModelPreferences)}`,
-        "error",
-      );
-      return;
-    }
-
-    const extractionOutcome = await ctx.ui.custom<ExtractionOutcome>(
-      (tui, theme, _kb, done) => {
-        const loader = new BorderedLoader(
-          tui,
-          theme,
-          `Extracting questions using ${extractionModel.provider}/${extractionModel.id}...`,
-        );
-        loader.onAbort = () => done({ type: "cancelled" });
-
-        const doExtract = async () => {
-          const auth =
-            await ctx.modelRegistry.getApiKeyAndHeaders(extractionModel);
-          if (!auth.ok) {
-            const authError =
-              "error" in auth ? auth.error : "Unknown auth error";
-            return {
-              type: "error",
-              message: `No auth available for ${extractionModel.provider}/${extractionModel.id}: ${authError}`,
-            } as ExtractionOutcome;
-          }
-
-          const userMessage: UserMessage = {
-            role: "user",
-            content: [{ type: "text", text: lastAssistantText }],
-            timestamp: Date.now(),
-          };
-
-          const response = await complete(
-            extractionModel,
-            { systemPrompt: SYSTEM_PROMPT, messages: [userMessage] },
-            {
-              apiKey: auth.apiKey,
-              headers: auth.headers,
-              signal: loader.signal,
-              ...(extractionModel.provider === "openai-codex"
-                ? { reasoningEffort: "none" }
-                : {}),
-            },
-          );
-
-          if (response.stopReason === "aborted") {
-            return { type: "cancelled" } as ExtractionOutcome;
-          }
-
-          const responseText = getTextParts(response.content).join("\n").trim();
-          if (!responseText) {
-            const fallback = fallbackExtractQuestions(lastAssistantText);
-            return {
-              type: "success",
-              result: fallback,
-            } as ExtractionOutcome;
-          }
-
-          const parsed = parseExtractionResult(responseText);
-          if (parsed.type === "error") {
-            const fallback = fallbackExtractQuestions(lastAssistantText);
-            if (fallback.questions.length > 0) {
-              return {
-                type: "success",
-                result: fallback,
-              } as ExtractionOutcome;
-            }
-          }
-
-          return parsed;
-        };
-
-        doExtract()
-          .then(done)
-          .catch((error) => {
-            done({
-              type: "error",
-              message: error instanceof Error ? error.message : String(error),
-            });
-          });
-
-        return loader;
-      },
-    );
+    const extractionOutcome = await extractQuestions(ctx, lastAssistantText);
 
     if (extractionOutcome.type === "cancelled") {
       ctx.ui.notify("Cancelled", "info");
