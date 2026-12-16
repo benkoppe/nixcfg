@@ -74,8 +74,13 @@
           codex = inputs.llm-agents.packages.${system}.codex;
         in
         pkgs.runCommand "codex" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
+          # With its background server, Codex runs hooks there, away from the
+          # terminal, so they can't report the session for OSC 7577 resume.
           makeWrapper ${codex}/bin/codex $out/bin/codex \
-            --set CODEX_HOME ${lib.escapeShellArg "${config.xdg.config.directory}/codex"}
+            --set CODEX_HOME ${lib.escapeShellArg "${config.xdg.config.directory}/codex"} \
+            --run ${lib.escapeShellArg ''
+              if [ -n "''${OSC7577_TOKEN-}" ]; then set -- --no-daemon "$@"; fi
+            ''}
           ln -s ${codex}/bin/codex-code-mode-host $out/bin/
         '';
 

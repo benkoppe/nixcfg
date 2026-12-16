@@ -61,16 +61,27 @@
         ${rexPackage}/bin/rex skill setup --agent opencode --autostart=false >/dev/null
         cp -r $HOME/.agents/skills/rex $out
       '';
+
+      # The hooks `rex skill setup` adds to Claude Code, as a plugin. They also
+      # report the session, so Rex can resume it.
+      rexClaudePlugin = pkgs.runCommand "rex-claude-plugin" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        export HOME=$TMPDIR/home
+        ${rexPackage}/bin/rex skill setup --agent claude --autostart=false >/dev/null
+        mkdir -p $out/.claude-plugin $out/hooks
+        echo '{"name":"rex"}' > $out/.claude-plugin/plugin.json
+        jq '{hooks}' $HOME/.claude/settings.json > $out/hooks/hooks.json
+      '';
     in
     {
       imports = with self.modules.hjem; [
         ai-setup
         rex-resume
-        # TODO: remove once every Rex server sets OSC7577_TOKEN.
-        rex-resume-legacy
       ];
 
       packages = [ rexCli ];
+
+      # Claude Code loads a plugin from its skills directory.
+      files.".claude/skills/rex-hooks".source = rexClaudePlugin;
 
       xdg.config.files."rex/init.lua" = {
         text = builtins.readFile ./init.lua;
