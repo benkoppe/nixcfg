@@ -31,7 +31,8 @@
     in
     {
       imports = with self.modules.hjem; [
-        ai-setup
+        agents
+        mcp
         rex-resume
       ];
 

@@ -3,6 +3,8 @@
   flake.modules.hjem.mcp =
     { config, ... }:
     {
+      key = "nixcfg#hjem.mcp";
+
       config.assertions = lib.concatLists (
         lib.mapAttrsToList (name: server: [
           {

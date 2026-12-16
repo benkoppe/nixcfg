@@ -1,9 +1,6 @@
 { self, ... }:
 {
-  # browse (https://opencode.ai/browse): agents drive your own browser through its extension.
-  # Replaces `curl -fsSL https://opencode.ai/browse/install | bash`, which would copy the binary into
-  # ~/.local/bin, self-update it, and edit the (nix-managed) agent configs. Pairing is still a one-time,
-  # stateful step: add the extension from the Chrome Web Store, then run `browse pair`.
+  # Pair once with `browse pair` after installing the browser extension.
   flake.modules.hjem.browse =
     { pkgs, ... }:
     let
@@ -16,7 +13,10 @@
       '';
     in
     {
-      imports = with self.modules.hjem; [ ai-setup ];
+      imports = with self.modules.hjem; [
+        agents
+        mcp
+      ];
 
       packages = [ browse ];
 
@@ -25,7 +25,6 @@
         mcp.servers.browse = {
           command = "${browse}/bin/browse";
           args = [ "mcp" ];
-          # Updates come from bumping pkgs/browse, not the built-in updater.
           env.OPENCODE_BROWSER_AUTO_UPDATE = "off";
         };
       };

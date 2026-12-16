@@ -19,11 +19,6 @@ let
         default = [ ];
         description = "Directories of ${what}. ${found}";
       };
-      targets = mkOption {
-        type = types.listOf types.str;
-        default = [ ];
-        description = "Directories, relative to home, that every one of the ${what} is linked into.";
-      };
       final = mkOption {
         type = types.attrsOf types.path;
         readOnly = true;
@@ -31,7 +26,6 @@ let
       };
     };
 
-  # Every subdirectory of `dir` that contains a SKILL.md, as name -> path.
   skillsIn =
     dir:
     lib.mapAttrs (name: _: "${dir}/${name}") (
@@ -40,7 +34,6 @@ let
       )
     );
 
-  # Every `<name>.md` file in `dir`, as name -> path.
   subagentsIn =
     dir:
     lib.mapAttrs' (file: _: lib.nameValuePair (lib.removeSuffix ".md" file) "${dir}/${file}") (
@@ -48,18 +41,6 @@ let
     );
 
   collect = discover: cfg: lib.foldl' (acc: dir: acc // discover dir) { } cfg.sources // cfg.entries;
-
-  # One link per entry, so the target directories stay writable.
-  links =
-    linkName: cfg:
-    lib.listToAttrs (
-      lib.concatMap (
-        target:
-        lib.mapAttrsToList (
-          name: path: lib.nameValuePair "${target}/${linkName name}" { source = path; }
-        ) cfg.final
-      ) (lib.unique cfg.targets)
-    );
 in
 {
   flake.modules.hjem.agents =
@@ -68,6 +49,8 @@ in
       cfg = config.agents;
     in
     {
+      key = "nixcfg#hjem.agents";
+
       options.agents.skills = collectionOptions {
         what = "skills";
         entry = "a directory containing SKILL.md";
@@ -84,9 +67,10 @@ in
         agents.skills.final = collect skillsIn cfg.skills;
         agents.subagents.final = collect subagentsIn cfg.subagents;
 
-        agents.skills.targets = [ ".agents/skills" ];
-
-        files = links (name: name) cfg.skills // links (name: "${name}.md") cfg.subagents;
+        # One link per skill, so the directory stays writable.
+        files = lib.mapAttrs' (
+          name: source: lib.nameValuePair ".agents/skills/${name}" { inherit source; }
+        ) cfg.skills.final;
       };
     };
 }
