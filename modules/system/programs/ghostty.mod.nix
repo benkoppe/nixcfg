@@ -1,9 +1,10 @@
 { lib, ... }:
 {
   flake.modules.hjem.ghostty =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       inherit (pkgs.stdenv.hostPlatform) isDarwin;
+      cfg = config.rum.programs.ghostty;
     in
     {
       rum.programs.ghostty = {
@@ -61,6 +62,6 @@
       };
 
       rum.programs.zsh.plugins.ghostty-integration.source =
-        lib.mkIf isDarwin "${pkgs.ghostty-bin}/Applications/Ghostty.app/Contents/Resources/ghostty/shell-integration/zsh/ghostty-integration";
+        lib.mkIf isDarwin "${cfg.package}/Applications/Ghostty.app/Contents/Resources/ghostty/shell-integration/zsh/ghostty-integration";
     };
 }

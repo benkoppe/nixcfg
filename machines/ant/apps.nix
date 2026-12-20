@@ -1,8 +1,6 @@
-{ pkgs, ... }:
+_:
 let
-  vesktop = pkgs.vesktop.override {
-    withSystemVencord = true;
-  };
+  nixApp = name: "/Applications/Nix Apps/${name}.app";
 in
 {
   system.defaults.dock.persistent-apps = [
@@ -13,13 +11,13 @@ in
     }
     { app = "/Applications/Brave Browser.app"; }
     # { app = "${pkgs.spotify}/Applications/Spotify.app"; }
-    { app = "${vesktop}/Applications/Vesktop.app"; }
+    { app = nixApp "Vesktop"; }
     {
       spacer = {
         small = false;
       };
     }
-    { app = "${pkgs.ghostty-bin}/Applications/Ghostty.app"; }
+    { app = nixApp "Ghostty"; }
     # { app = "/Volumes/Apps/Manual/Xcode.app"; }
     { app = "/System/Applications/System Settings.app"; }
     {

@@ -6,12 +6,32 @@
     ];
   };
 
-  flake.modules.darwin.hjem = {
-    imports = [
-      inputs.hjem.darwinModules.default
-      self.modules.generic.hjem
-    ];
-  };
+  flake.modules.darwin.hjem =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      imports = [
+        inputs.hjem.darwinModules.default
+        self.modules.generic.hjem
+      ];
+
+      # Copy hjem GUI apps into /Applications/Nix Apps (only /Applications is linked)
+      environment.systemPackages = [
+        (pkgs.buildEnv {
+          name = "hjem-applications";
+          paths = lib.pipe config.hjem.users [
+            (lib.filterAttrs (_: user: user.enable))
+            lib.attrValues
+            (lib.concatMap (user: user.packages))
+          ];
+          pathsToLink = [ "/Applications" ];
+        })
+      ];
+    };
 
   flake.modules.nixos.hjem = {
     imports = [
