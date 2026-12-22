@@ -1,10 +1,15 @@
 {
+  config,
   self,
   lib,
   modulesPath,
   pkgs,
   ...
 }:
+let
+  tailscale = config.services.tailscale;
+  t3Port = 3773;
+in
 {
   imports = with self.modules.nixos; [
     profiles_butler
@@ -40,8 +45,13 @@
     vesktop
 
     browse
+    t3code
   ];
 
+  hjem.users.ben.t3code.tailscalePort = t3Port;
+  networking.firewall.interfaces.${tailscale.interfaceName}.allowedTCPPorts = [ t3Port ];
+
+  users.users.ben.linger = true;
   users.users.ben.shell = pkgs.zsh;
 
   programs.zsh.enable = true;
