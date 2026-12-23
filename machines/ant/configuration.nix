@@ -2,6 +2,7 @@
 {
   imports = with self.modules.darwin; [
     basics
+    development
     homebrew
     tmignore
 

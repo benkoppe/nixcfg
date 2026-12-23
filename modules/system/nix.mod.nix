@@ -1,21 +1,8 @@
 {
   self,
   inputs,
-  lib,
   ...
 }:
-let
-  registryInputNames = [
-    "nixpkgs"
-    "nixpkgs-stable"
-  ];
-
-  registryMap = lib.filterAttrs (
-    name: value: builtins.elem name registryInputNames && lib.isType "flake" value
-  ) inputs;
-
-  registry = lib.mapAttrs (_: flake: { inherit flake; }) registryMap;
-in
 {
   flake.modules.generic.nix =
     { pkgs, ... }:
@@ -52,8 +39,8 @@ in
         };
 
         channel.enable = false;
-        inherit registry;
-        nixPath = lib.mapAttrsToList (name: flake: "${name}=${flake.outPath}") registryMap;
+        registry.nixpkgs.flake = inputs.nixpkgs;
+        nixPath = [ "nixpkgs=${inputs.nixpkgs.outPath}" ];
       };
     };
 
@@ -87,8 +74,6 @@ in
           "root"
           "@wheel"
         ];
-        # https://discourse.nixos.org/t/why-does-nix-direnv-recommend-setting-nix-settings-keep-outputs/31081
-        keep-outputs = true;
       };
     };
   };
