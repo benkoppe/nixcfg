@@ -326,8 +326,9 @@
           # lock the auto-logged-in session immediately and after idle (seconds)
           lockAtStartup = true;
           lockBeforeSuspend = true;
-          acLockTimeout = 1800;
-          acMonitorTimeout = 600;
+          acLockTimeout = 2700; # 45 minutes
+          acMonitorTimeout = 3600; # 1 hour
+          acPostLockMonitorTimeout = 900; # 15 minutes after screen is locked
 
           matugenSpec = "2025";
           frameEnabled = false;
