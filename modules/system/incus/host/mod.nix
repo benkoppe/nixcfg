@@ -74,6 +74,16 @@ _: {
                 };
               };
             }
+
+            {
+              name = "portable";
+              description = "Portable VMs with cross-vendor live migration";
+
+              config = {
+                "migration.stateful" = "true";
+                "raw.qemu" = "-cpu Haswell-v4,vendor=GenuineIntel,pcid=off,enforce";
+              };
+            }
           ];
         };
       };
