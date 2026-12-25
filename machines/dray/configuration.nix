@@ -10,6 +10,7 @@
     zfs-encrypt
     boot_limine
     proxmox
+    incus
     tailgate
     copyparty
     zabbix-agent
@@ -56,6 +57,17 @@
       externalInterface = "eno1";
     };
   };
+
+  virtualisation.incus.preseed.storage_pools = [
+    {
+      name = "local";
+      driver = "zfs";
+
+      config = {
+        source = "tank0/data/incus";
+      };
+    }
+  ];
 
   my.networking.lan = {
     enable = true;

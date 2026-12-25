@@ -11,6 +11,7 @@
     boot_limine
     self.inputs.nixos-vfio.nixosModules.vfio
     proxmox
+    incus
     tailgate
 
     ./microvms.nix
@@ -99,6 +100,13 @@
   users.users.nutmon.extraGroups = [ "dialout" ];
 
   my.proxmox.id = 2;
+
+  virtualisation.incus.preseed.storage_pools = [
+    {
+      name = "local";
+      driver = "dir";
+    }
+  ];
 
   my.tailgate.routes = [
     "10.0.0.0/24"
