@@ -48,7 +48,10 @@
       environment.sessionVariables.INCUS_CONF = "${config.xdg.config.directory}/incus";
 
       xdg.config.files = lib.mkIf (config.user == osConfig.system.primaryUser) {
-        "incus/client.key".source = credentials.key.path;
+        "incus/client.key" = {
+          source = credentials.key.path;
+          followSymlinks = false;
+        };
         "incus/client.crt".source = credentials.cert.path;
       };
     };
