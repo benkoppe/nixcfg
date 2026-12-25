@@ -10,7 +10,6 @@
     zfs-encrypt
     boot_limine
     proxmox
-    incus
     tailgate
     copyparty
     zabbix-agent

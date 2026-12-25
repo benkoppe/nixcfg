@@ -1,51 +1,39 @@
-_: {
-  flake.modules.nixos.incus =
-    { config, pkgs, ... }:
-    {
-      environment.systemPackages = [
-        (pkgs.runCommand "incus-migrate" { } ''
-          mkdir -p $out/bin
-          ln -s ${pkgs.incus}/bin/incus-migrate $out/bin/incus-migrate
-        '')
-      ];
+{ self, ... }:
+{
+  flake.clan = {
+    inventory.instances.incus.module.input = "self";
 
-      networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
-        8443
-      ];
+    modules.incus = {
+      _class = "clan.service";
 
-      virtualisation.incus = {
-        enable = true;
-        package = pkgs.incus;
+      manifest = {
+        name = "incus";
+        description = "Incus virtualization hosts and management clients";
+        categories = [ "System" ];
+        readme = "Manage Incus hosts and their authorized clients.";
+      };
 
-        ui.enable = true;
+      roles.host = {
+        description = "Incus virtualization host";
 
-        preseed = {
-          config = {
-            "core.https_address" = ":8443";
+        perInstance.nixosModule = {
+          imports = [ self.modules.nixos.incus_host ];
+        };
+      };
+
+      roles.client = {
+        description = "Incus administrative client";
+
+        perInstance = {
+          nixosModule = {
+            imports = [ self.modules.generic.incus_client ];
           };
 
-          profiles = [
-            {
-              name = "default";
-
-              devices = {
-                root = {
-                  type = "disk";
-                  path = "/";
-                  pool = "local";
-                  size = "16GiB";
-                };
-
-                eth0 = {
-                  type = "nic";
-                  nictype = "bridged";
-                  parent = "pvevirt";
-                  name = "eth0";
-                };
-              };
-            }
-          ];
+          darwinModule = {
+            imports = [ self.modules.generic.incus_client ];
+          };
         };
       };
     };
+  };
 }

@@ -11,7 +11,6 @@
     boot_limine
     self.inputs.nixos-vfio.nixosModules.vfio
     proxmox
-    incus
     tailgate
 
     ./microvms.nix

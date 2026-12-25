@@ -1,4 +1,4 @@
-{ self, pkgs, ... }:
+{ self, ... }:
 {
   imports = with self.modules.darwin; [
     basics
@@ -37,10 +37,6 @@
       browse
     ];
   };
-
-  environment.systemPackages = [
-    pkgs.incus.client
-  ];
 
   networking =
     let
