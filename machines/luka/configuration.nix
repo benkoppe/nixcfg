@@ -100,12 +100,27 @@
 
   my.proxmox.id = 2;
 
-  virtualisation.incus.preseed.storage_pools = [
-    {
-      name = "local";
-      driver = "dir";
-    }
-  ];
+  virtualisation.incus.preseed = {
+    storage_pools = [
+      {
+        name = "local";
+        driver = "dir";
+      }
+    ];
+
+    profiles = [
+      {
+        name = "rtx4080";
+        description = "NVIDIA RTX 4080 passthrough";
+
+        devices.gpu = {
+          type = "gpu";
+          gputype = "physical";
+          pci = "0000:01:00.0";
+        };
+      }
+    ];
+  };
 
   my.tailgate.routes = [
     "10.0.0.0/24"
