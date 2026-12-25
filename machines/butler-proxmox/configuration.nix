@@ -25,6 +25,7 @@ in
   ];
 
   services.qemuGuest.enable = true;
+  virtualisation.incus.agent.enable = true;
 
   # automatically grow root partition to match disk
   boot.growPartition = lib.mkDefault true;
