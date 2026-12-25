@@ -47,10 +47,6 @@ _: {
         '')
       ];
 
-      networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = [
-        8443
-      ];
-
       virtualisation.incus = {
         enable = true;
         package = pkgs.incus;
@@ -58,10 +54,6 @@ _: {
         ui.enable = true;
 
         preseed = {
-          config = {
-            "core.https_address" = ":8443";
-          };
-
           profiles = [
             {
               name = "default";
